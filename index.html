@@ -450,7 +450,7 @@ const EFFECTS = {
    ===================================================================== */
 let S = {
   level:5, str:16, dex:15, con:15, int:14, wis:20, cha:15, hpMax:34, hpCur:34,
-  kiBonus:0, kiUsed:0, sfUsed:0, stance:'none', ropeProf:false, notes:'',
+  kiBonus:4, kiUsed:0, kiMig11:true, sfUsed:0, stance:'none', ropeProf:false, notes:'',
   feats: DEFAULT_FEATS, effects:[], round:1, firstUsed:false,
   pending:{sf:false, kiAtk:false, sfEffect:'stordito'}
 };
@@ -892,10 +892,13 @@ document.getElementById('nfName').addEventListener('input',()=>renderAbil());
 const firebaseConfig={apiKey:"AIzaSyDpBZ2g6rWxZZDqQHv8MhyfY9nejPCV1fM",authDomain:"druido-pf.firebaseapp.com",databaseURL:"https://druido-pf-default-rtdb.europe-west1.firebasedatabase.app",projectId:"druido-pf",storageBucket:"druido-pf.firebasestorage.app",messagingSenderId:"536446932253",appId:"1:536446932253:web:0ec679221e24a54f82fdf4"};
 let fbRef=null, loading=false, saveT=null;
 const sync=(t)=>document.getElementById('sync').textContent=t;
-try{ const raw=localStorage.getItem('steelvibin'); if(raw) S={...S,...JSON.parse(raw)}; }catch(e){}
+try{ const raw=localStorage.getItem('steelvibin'); if(raw){ const o=JSON.parse(raw); if(!o.kiMig11) o.kiMig11=false; S={...S,...o}; } }catch(e){}
 function normalize(){
   const arr=v=>!v?[]:Array.isArray(v)?v.filter(Boolean):Object.values(v).filter(Boolean);
   S.feats=arr(S.feats); S.effects=arr(S.effects); S.pending={sf:false,kiAtk:false,sfEffect:'stordito',...(S.pending||{})};
+  // Riserva ki portata a 11 su richiesta: 7 da regole (½ liv + SAG) + 4 extra
+  if(!S.kiMig11){ S.kiBonus=4; S.kiMig11=true; return true; }
+  return false;
 }
 function save(){
   try{ localStorage.setItem('steelvibin',JSON.stringify(S)); }catch(e){}
@@ -908,12 +911,12 @@ function initFirebase(){
     if(typeof firebase==='undefined'){ sync('☁️ offline (salvato sul dispositivo)'); return; }
     if(!firebase.apps.length) firebase.initializeApp(firebaseConfig);
     fbRef=firebase.database().ref('monaco/steelvibin');
-    fbRef.on('value',snap=>{ const v=snap.val(); if(!v){ save(); return; } loading=true; S={...S,...v}; normalize(); render(); loading=false; sync('✅ sincronizzato'); },
+    fbRef.on('value',snap=>{ const v=snap.val(); if(!v){ save(); return; } loading=true; if(!v.kiMig11) v.kiMig11=false; S={...S,...v}; const mig=normalize(); render(); loading=false; sync('✅ sincronizzato'); if(mig) save(); },
       err=>{ sync('❌ Firebase: accesso negato'); console.error(err); });
     sync('🔥 connesso');
   }catch(e){ sync('☁️ offline (salvato sul dispositivo)'); console.error(e); }
 }
-normalize(); placeGrippli(); render(); initFirebase();
+if(normalize()) save(); placeGrippli(); render(); initFirebase();
 </script>
 <script type="module">
 import * as THREE from 'three';
